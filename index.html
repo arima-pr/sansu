@@ -104,6 +104,7 @@ details.check .ans{color:var(--ok);font-weight:700}
 .navrow{display:flex;gap:10px;margin:22px 0 6px}
 .btn{flex:1;background:var(--main);color:#fff;border:none;border-radius:10px;padding:13px 10px;font:inherit;font-weight:700;cursor:pointer}
 .btn.sub{background:#fff;color:var(--main);border:2px solid var(--main)}
+.btn:disabled{opacity:.6}
 .btn.ok{background:var(--ok)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;background:none;border:none;padding:10px 2px 12px;font:inherit;font-size:13px;color:var(--sub);cursor:pointer}
@@ -673,7 +674,7 @@ B：60粒で3,900円 → 3,900 ÷ 60 ＝ 1粒65円<br>
 <!-- ===================== 印刷 ===================== -->
 <div class="view" id="v-print">
   <h2>印刷</h2>
-  <p class="lead">押すと印刷の画面が開きます。用紙はA4です。携帯からは、プリンターを選ぶか「PDFに保存」を選べます。</p>
+  <p class="lead" id="printlead">押すと印刷の画面が開きます。用紙はA4です。携帯からは、プリンターを選ぶか「PDFに保存」を選べます。</p>
   <div class="card">
     <b>練習問題</b>（書きこむ場所つき・全12回）
     <div class="navrow"><button class="btn" data-print="mondai">練習問題を印刷</button></div>
@@ -950,12 +951,13 @@ function showChapter(i){
 }
 function showView(v){
   if(v==="top")drawTop();
+  if(v==="print")preparePdf();
   [].forEach.call(document.querySelectorAll(".view"),function(e){e.classList.toggle("on",e.id==="v-"+v);});
   [].forEach.call(document.querySelectorAll("nav.tabs button"),function(b){b.classList.toggle("on",b.dataset.view===v);});
   window.scrollTo(0,0); updateWhere();
 }
 document.addEventListener("click",function(e){
-  var t=e.target.closest("[data-toc],[data-test],[data-set],[data-setlist],[data-go],[data-home],[data-view],[data-print]");
+  var t=e.target.closest("[data-toc],[data-test],[data-set],[data-setlist],[data-go],[data-home],[data-view],button[data-print]");
   if(!t)return;
   if(t.dataset.toc!==undefined){showHome();showView("text");}
   else if(t.dataset.test!==undefined){showView("mondai");goSet(SETS.length-1);}
@@ -1042,7 +1044,32 @@ function setPrint(mode){
     [].forEach.call(document.querySelectorAll("details.check"),function(d){if(!d.open){d.open=true;opened.push(d);}});
   }
 }
-function doPrint(mode){setPrint(mode);window.print();}
+/* iPhone・iPad は、ホーム画面のアプリから印刷の画面が開かないので、PDFを共有画面に渡して「プリント」を選んでもらう */
+var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+var PDFS={mondai:"練習問題",kotae:"解答",text:"教材"},pdfFiles={};
+var usePdf=IOS&&!!navigator.canShare&&/^https?:$/.test(location.protocol);
+function loadPdf(k){ /* 押したらすぐ渡せるように、先に読みこんでおく */
+  var b=document.querySelector('button[data-print="'+k+'"]');
+  if(pdfFiles[k]||b.disabled)return;
+  b.disabled=true;b.textContent="準備しています…";
+  fetch(k+".pdf").then(function(r){
+    if(!r.ok||!/pdf/.test(r.headers.get("content-type")||""))throw 0;
+    return r.blob();
+  }).then(function(x){
+    pdfFiles[k]=new File([x],"数字ノート_"+PDFS[k]+".pdf",{type:"application/pdf"});
+    b.disabled=false;b.textContent=PDFS[k]+"を印刷";
+  }).catch(function(){b.disabled=false;b.textContent="もう一度読みこむ";});
+}
+function preparePdf(){if(usePdf)Object.keys(PDFS).forEach(loadPdf);}
+if(usePdf)document.getElementById("printlead").textContent="押すと共有の画面が開きます。その中の「プリント」を選んでください。用紙はA4です。";
+function doPrint(mode){
+  if(usePdf){
+    if(!pdfFiles[mode]){loadPdf(mode);return;}
+    var d={files:[pdfFiles[mode]]};
+    if(navigator.canShare(d)){navigator.share(d).catch(function(){});return;}
+  }
+  setPrint(mode);window.print();
+}
 window.addEventListener("afterprint",function(){
   opened.forEach(function(d){d.open=false;});opened=[];
 });
