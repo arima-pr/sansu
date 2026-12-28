@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5f7359">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="数字ノート">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-512.png">
+<title>数字に強くなるノート</title>
+<style>
+:root{
+  --ink:#2b332a; --sub:#667064; --line:#dbe2d7; --bg:#f3f5f0; --card:#ffffff;
+  --main:#5f7359; --sage:#a9b8a2; --accent:#a4605a; --ok:#2e7d5b; --warn-bg:#f9eeec; --point-bg:#e9efe5;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:17px;line-height:1.8;color:var(--ink);background:var(--bg);padding-bottom:84px}
+header.top{background:var(--main);color:#fbf6ec;padding:14px 16px;position:sticky;top:0;z-index:5}
+header.top h1{font-size:18px;margin:0;font-weight:700}
+header.top p{margin:0;font-size:12px;opacity:.85}
+main{max-width:720px;margin:0 auto;padding:14px 14px 20px}
+.view{display:none}
+.view.on{display:block}
+h2{font-size:21px;line-height:1.4;margin:6px 0 12px;color:var(--main)}
+h3{font-size:18px;line-height:1.5;margin:26px 0 8px;padding-left:10px;border-left:5px solid var(--sage)}
+p{margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
+.lead{color:var(--sub);font-size:15px}
+.point{background:var(--point-bg);border-radius:10px;padding:12px 14px;margin:12px 0}
+.point b.tag,.warn b.tag,.ex b.tag{display:inline-block;font-size:12px;border-radius:4px;padding:0 8px;margin-right:6px;color:#fff;line-height:1.7}
+.point b.tag{background:var(--main)}
+.warn{background:var(--warn-bg);border-radius:10px;padding:12px 14px;margin:12px 0}
+.warn b.tag{background:var(--accent)}
+.ex{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+.ex b.tag{background:var(--sub)}
+.f{display:block;font-size:18px;font-weight:700;text-align:center;margin:8px 0;padding:8px 6px;background:#fff;border:2px solid var(--main);border-radius:8px;color:var(--main);line-height:1.6}
+.calc{display:block;font-weight:700;margin:4px 0 4px 8px}
+table{border-collapse:collapse;width:100%;margin:10px 0;background:#fff;font-size:15px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+th{background:var(--point-bg)}
+td.l,th.l{text-align:left}
+details.check{background:#fff;border:1px dashed var(--main);border-radius:10px;padding:8px 14px;margin:8px 0}
+details.check summary{cursor:pointer;font-weight:700}
+details.check .ans{color:var(--ok);font-weight:700}
+.chapbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;font:inherit;color:inherit;cursor:pointer}
+.chapbtn .no{flex:0 0 40px;height:40px;border-radius:50%;background:var(--main);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.chapbtn.done .no{background:var(--ok)}
+.chapbtn .t{font-weight:700;line-height:1.4}
+.chapbtn .s{font-size:13px;color:var(--sub);line-height:1.4}
+.chapbtn .secs{display:block;font-size:13px;color:var(--sub);line-height:1.6;margin-top:4px;padding-top:4px;border-top:1px dotted var(--line)}
+.fig{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;margin:10px 0;text-align:center;break-inside:avoid}
+.fig svg{max-width:100%;height:auto}
+.fig2{display:flex;gap:6px;justify-content:center}
+.fig2>div{flex:1;max-width:200px}
+.figbox{margin:6px 0 10px;break-inside:avoid}
+#toc h2{margin-bottom:4px}
+#toc .cols{column-count:2;column-gap:10mm}
+#toc .tb{break-inside:avoid;padding-bottom:6px}
+#toc .tc{margin:10px 0 0;font-weight:700;color:var(--main);font-size:13pt}
+#toc ul{margin:2px 0 0 0;padding-left:22px;list-style:none}
+#toc li{font-size:11pt;line-height:1.65}
+.chapter{display:none}
+.chapter.on{display:block}
+.back{background:none;border:none;color:var(--main);font:inherit;font-weight:700;padding:6px 0;cursor:pointer}
+.navrow{display:flex;gap:10px;margin:22px 0 6px}
+.btn{flex:1;background:var(--main);color:#fff;border:none;border-radius:10px;padding:13px 10px;font:inherit;font-weight:700;cursor:pointer}
+.btn.sub{background:#fff;color:var(--main);border:2px solid var(--main)}
+.btn.ok{background:var(--ok)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;border:none;padding:10px 2px 12px;font:inherit;font-size:13px;color:var(--sub);cursor:pointer}
+nav.tabs button.on{color:var(--main);font-weight:700;border-top:3px solid var(--main);padding-top:7px}
+.qset h3{margin-top:22px}
+.q{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+.q .n{font-weight:700;color:var(--main);margin-right:6px}
+.q .space{display:none}
+.a{padding:6px 0;border-bottom:1px solid var(--line)}
+.a .n{font-weight:700;color:var(--main);margin-right:6px}
+.a .w{color:var(--sub);font-size:15px;display:block;margin-left:26px}
+.a .r{font-weight:700;color:var(--ok)}
+.sheet-head{display:none}
+.printonly{display:none}
+
+@page{size:A4;margin:14mm 14mm 14mm 14mm}
+@media print{
+  body{background:#fff;font-size:11.5pt;line-height:1.7;padding:0}
+  header.top,nav.tabs,.noprint,.navrow,.back{display:none !important}
+  main{max-width:none;padding:0}
+  .printonly{display:block}
+  .view{display:none !important}
+  body[data-print="text"] #v-text,
+  body[data-print="mondai"] #v-mondai,
+  body[data-print="kotae"] #v-kotae{display:block !important}
+  #home{display:none !important}
+  .chapter{display:block !important;page-break-before:always}
+  .chapter.first{page-break-before:auto}
+  .card,.point,.warn,.ex,details.check,.q,table{break-inside:avoid}
+  h2,h3{break-after:avoid}
+  h2{font-size:17pt;border-bottom:2px solid #5f7359;padding-bottom:4px}
+  h3{font-size:13pt}
+  .f{font-size:13pt}
+  .qset{page-break-before:always}
+  .qset.first{page-break-before:auto}
+  .sheet-head{display:flex;justify-content:space-between;font-size:10pt;border-bottom:1px solid #999;margin-bottom:6px;padding-bottom:2px}
+  .q{border:none;border-bottom:1px dotted #999;border-radius:0;padding:6px 0 0;margin:0}
+  .q .space{display:block;height:30mm}
+  .q.long .space{height:44mm}
+  .aset{break-inside:auto}
+  .a{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>数字に強くなるノート</h1>
+  <p>仕入れ・値付け・クーポンの数字が分かるようになる</p>
+</header>
+
+<main>
+
+<!-- ===================== 教材 ===================== -->
+<div class="view on" id="v-text">
+
+<div id="home">
+  <h2>もくじ</h2>
+  <p class="lead">上から順に読んでください。1章は10〜15分です。読み終えたら「練習問題」を紙に印刷して解きます。電卓は使ってかまいません。</p>
+  <div id="chaplist"></div>
+  <div class="card">
+    <b>進め方</b><br>
+    1．章を読む（携帯）<br>
+    2．章の中の「たしかめ」を頭で解く<br>
+    3．練習問題を紙で解く<br>
+    4．解答で丸つけ。間違えた問題は次の日にもう一度
+  </div>
+</div>
+
+<!-- ---------- 第1章 ---------- -->
+<div id="toc" class="printonly"></div>
+
+<section class="chapter" id="c1" data-title="小数のかけ算・割り算" data-sub="×0.8 や ÷0.7 に慣れる">
+<button class="back" data-home>← もくじ</button>
+<h2>第1章　小数のかけ算・割り算</h2>
+<p class="lead">割引も利益率も、やっていることは「小数をかける」「小数で割る」だけです。計算は電卓にまかせて、ここでは<b>答えの大きさの見当</b>をつけられるようになります。</p>
+
+<h3>1．0.1 をかけると、桁が1つ下がる</h3>
+<div class="ex"><b class="tag">例</b>
+<span class="calc">4,320 × 0.1 ＝ 432</span>
+<span class="calc">4,320 × 0.01 ＝ 43.2</span>
+0.1 は「10分の1」、0.01 は「100分の1」です。数字の並びは変わらず、位だけが下がります。</div>
+
+<h3>2．1より小さい数をかけると、小さくなる</h3>
+<div class="ex"><b class="tag">例</b>
+<span class="calc">4,320 × 0.8 ＝ 3,456</span>
+0.8 は 0.1 の8つ分です。4,320 の 0.1 は 432 なので、432 × 8 ＝ 3,456 と考えられます。</div>
+<div class="point"><b class="tag">ポイント</b>かける数が 1 より小さければ、答えは元より小さくなります。1 より大きければ（1.08 など）、元より大きくなります。</div>
+
+<h3>3．1より小さい数で割ると、大きくなる</h3>
+<div class="ex"><b class="tag">例</b>
+<span class="calc">2,800 ÷ 0.7 ＝ 4,000</span>
+「2,800 は、ある数の 0.7 倍です。ある数はいくつ？」という意味です。0.7倍して 2,800 になる数なので、2,800 より大きくなります。</div>
+<div class="warn"><b class="tag">間違えやすい</b>割り算なのに答えが大きくなるので、不安になる所です。「1より小さい数で割ったら大きくなる」と覚えておけば、電卓の打ち間違いにも気づけます。</div>
+
+<h3>4．電卓を打つ前に見当をつける</h3>
+<p>3,980 × 0.3 なら「4,000 の 3割で 1,200 くらい」と先に考えます。電卓の答えが 11,940 や 119.4 だったら、打ち間違いです（正しくは 1,194）。</p>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>3,000 × 0.7 ＝ ？</summary><p class="ans">2,100</p></details>
+<details class="check"><summary>1,500 ÷ 0.5 ＝ ？</summary><p class="ans">3,000（0.5で割る＝2倍する）</p></details>
+<details class="check"><summary>2,400 × 0.05 ＝ ？</summary><p class="ans">120（0.1倍の240の、さらに半分）</p></details>
+</section>
+
+<!-- ---------- 第2章 ---------- -->
+<section class="chapter" id="c2" data-title="分数・小数・％の行き来" data-sub="30%＝0.3＝3割 をすぐ言い換える">
+<button class="back" data-home>← もくじ</button>
+<h2>第2章　分数・小数・％の行き来</h2>
+<p class="lead">同じ割合でも、％、小数、分数、〇割と、言い方が4つあります。計算するときは必ず<b>小数に直して</b>から電卓に入れます。</p>
+
+<h3>1．％を小数に直す</h3>
+<p>％は「100のうちいくつ」です。100で割る（桁を2つ下げる）と小数になります。</p>
+<div class="ex"><b class="tag">例</b>
+<span class="calc">30% → 0.3</span>
+<span class="calc">8% → 0.08</span>
+<span class="calc">120% → 1.2</span>
+<span class="calc">0.5% → 0.005</span></div>
+<div class="warn"><b class="tag">間違えやすい</b>8% を 0.8 にしてしまう間違いがいちばん多いです。0.8 は 80% です。</div>
+
+<h3>2．よく使う言い換え</h3>
+<table>
+<tr><th>分数</th><th>小数</th><th>％</th><th>割</th></tr>
+<tr><td>1/2</td><td>0.5</td><td>50%</td><td>5割</td></tr>
+<tr><td>1/4</td><td>0.25</td><td>25%</td><td>2割5分</td></tr>
+<tr><td>3/4</td><td>0.75</td><td>75%</td><td>7割5分</td></tr>
+<tr><td>1/5</td><td>0.2</td><td>20%</td><td>2割</td></tr>
+<tr><td>1/10</td><td>0.1</td><td>10%</td><td>1割</td></tr>
+<tr><td>1/3</td><td>約0.333</td><td>約33.3%</td><td>約3割3分</td></tr>
+<tr><td>1/100</td><td>0.01</td><td>1%</td><td>1分</td></tr>
+</table>
+
+<h3>3．分数を小数に直す</h3>
+<p>上の数を下の数で割ります。</p>
+<div class="ex"><b class="tag">例</b>
+<span class="calc">3/5 → 3 ÷ 5 ＝ 0.6 → 60%</span>
+<span class="calc">1/8 → 1 ÷ 8 ＝ 0.125 → 12.5%</span></div>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>35% を小数にすると？</summary><p class="ans">0.35</p></details>
+<details class="check"><summary>0.08 は何％？</summary><p class="ans">8%</p></details>
+<details class="check"><summary>3/5 は何％？</summary><p class="ans">60%</p></details>
+</section>
+
+<!-- ---------- 第3章 ---------- -->
+<section class="chapter" id="c3" data-title="割合の基本" data-sub="仕事の数字の8割はここ">
+<button class="back" data-home>← もくじ</button>
+<h2>第3章　割合の基本</h2>
+<p class="lead">いちばん大事な章です。利益率、手数料、ポイント、転換率は、すべてこの章の3つの式でできています。</p>
+
+<h3>1．登場するのは3つだけ</h3>
+<table>
+<tr><th class="l">名前</th><th class="l">意味</th><th class="l">例</th></tr>
+<tr><td class="l">もとにする量</td><td class="l">全体。100%にあたる数</td><td class="l">売価 4,000円</td></tr>
+<tr><td class="l">割合</td><td class="l">全体のどれだけか</td><td class="l">30%（0.3）</td></tr>
+<tr><td class="l">くらべる量</td><td class="l">その一部分</td><td class="l">利益 1,200円</td></tr>
+</table>
+
+<h3>2．3つの式</h3>
+<span class="f">くらべる量 ＝ もとにする量 × 割合</span>
+<span class="f">割合 ＝ くらべる量 ÷ もとにする量</span>
+<span class="f">もとにする量 ＝ くらべる量 ÷ 割合</span>
+<div class="ex"><b class="tag">例</b>
+売価4,000円の30%はいくら？<span class="calc">4,000 × 0.3 ＝ 1,200円</span>
+売価4,000円のうち、1,200円は何％？<span class="calc">1,200 ÷ 4,000 ＝ 0.3 → 30%</span>
+1,200円が売価の30%にあたる。売価はいくら？<span class="calc">1,200 ÷ 0.3 ＝ 4,000円</span></div>
+<div class="point"><b class="tag">ポイント</b>覚えるのは1つめの式だけで足ります。あとの2つは、同じ式を逆からたどっているだけです（第7章でくわしくやります）。</div>
+
+<h3>3．「もとにする量」の見つけ方</h3>
+<p>文の中の<b>「〜の」の直前</b>が、もとにする量です。</p>
+<div class="ex"><b class="tag">例</b>
+「<u>売価</u>の10%が手数料」→ もとは売価<br>
+「<u>先月の売上</u>の120%」→ もとは先月の売上<br>
+「<u>来た人</u>の3%が買った」→ もとは来た人の数</div>
+<div class="warn"><b class="tag">間違えやすい</b>割合を出すとき、どちらをどちらで割るか迷ったら「<b>部分 ÷ 全体</b>」です。答えが1を超えたら（広告費が売上の2,000%など）、逆に割っています。</div>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>6,000円の15%は？</summary><p class="ans">900円（6,000 × 0.15）</p></details>
+<details class="check"><summary>3,200円のうち800円は何％？</summary><p class="ans">25%（800 ÷ 3,200 ＝ 0.25）</p></details>
+<details class="check"><summary>540円が売価の18%。売価は？</summary><p class="ans">3,000円（540 ÷ 0.18）</p></details>
+</section>
+
+<!-- ---------- 第4章 ---------- -->
+<section class="chapter" id="c4" data-title="増やす・減らす" data-sub="〇%OFF・消費税・前年比">
+<button class="back" data-home>← もくじ</button>
+<h2>第4章　増やす・減らす</h2>
+<p class="lead">「20%引き」「8%の税を足す」「前年より15%増えた」は、1回のかけ算でできます。</p>
+
+<h3>1．〇%引きは「残る割合」をかける</h3>
+<p>20%引くと、残るのは 80% です。だから 0.8 をかけます。</p>
+<span class="f">〇%OFF後 ＝ 元の値段 ×（1 − 割引率）</span>
+<div class="ex"><b class="tag">例</b>4,000円の20%OFF<span class="calc">4,000 × 0.8 ＝ 3,200円</span>
+4,320円の30%OFF<span class="calc">4,320 × 0.7 ＝ 3,024円</span></div>
+
+<h3>2．〇%増は「1＋割合」をかける</h3>
+<span class="f">〇%増 ＝ 元の数 ×（1 ＋ 増える割合）</span>
+<div class="ex"><b class="tag">例</b>2,500円を10%値上げ<span class="calc">2,500 × 1.1 ＝ 2,750円</span></div>
+
+<h3>3．消費税</h3>
+<p>食品（チョコレートなど）は8%、それ以外は10%です。</p>
+<span class="f">税込 ＝ 税抜 × 1.08（または 1.10）</span>
+<span class="f">税抜 ＝ 税込 ÷ 1.08（または 1.10）</span>
+<div class="ex"><b class="tag">例</b>税込4,320円（8%）の税抜は？<span class="calc">4,320 ÷ 1.08 ＝ 4,000円</span></div>
+<div class="warn"><b class="tag">間違えやすい</b>税込から8%を引いても、税抜にはなりません。<br>4,320 × 0.92 ＝ 3,974.4円（×）<br>税は「税抜」をもとにした8%だからです。税込から戻すときは必ず<b>割り算</b>です。</div>
+
+<h3>4．重ねると、足し算にならない</h3>
+<div class="ex"><b class="tag">例</b>20%OFFのあと、さらに10%引き<span class="calc">0.8 × 0.9 ＝ 0.72</span>
+残るのは72%なので、合わせて<b>28%引き</b>です（30%引きではありません）。</div>
+<div class="ex"><b class="tag">例</b>1,000円を20%値上げして、20%値下げ<span class="calc">1,000 × 1.2 × 0.8 ＝ 960円</span>
+元の1,000円には戻りません。値下げのときは「値上げ後の1,200円」がもとになるからです。</div>
+
+<h3>5．何％引きになったかを出す</h3>
+<span class="f">割引率 ＝（元の値段 − 今の値段）÷ 元の値段</span>
+<div class="ex"><b class="tag">例</b>5,000円を4,000円にした<span class="calc">（5,000 − 4,000）÷ 5,000 ＝ 0.2 → 20%引き</span></div>
+
+<h3>6．前年比</h3>
+<p>前年比は「今年 ÷ 前年」です。前年がもとになります。</p>
+<div class="ex"><b class="tag">例</b>前年200万円、今年230万円<span class="calc">230 ÷ 200 ＝ 1.15 → 前年比115%（15%増）</span>
+前年比85%なら、15%減です。</div>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>3,000円の15%OFFは？</summary><p class="ans">2,550円（3,000 × 0.85）</p></details>
+<details class="check"><summary>税抜2,000円の食品。税込は？</summary><p class="ans">2,160円（2,000 × 1.08）</p></details>
+<details class="check"><summary>10%OFFと10%OFFを重ねると、合わせて何％引き？</summary><p class="ans">19%引き（0.9 × 0.9 ＝ 0.81）</p></details>
+</section>
+
+<!-- ---------- 第5章 ---------- -->
+<section class="chapter" id="c5" data-title="単位あたりの量" data-sub="1粒あたり・1件あたりの原価">
+<button class="back" data-home>← もくじ</button>
+<h2>第5章　単位あたりの量</h2>
+<p class="lead">「1粒いくら」「1件いくら」に直すと、量がちがう物どうしを比べられます。セット商品の原価を出すときの土台です。</p>
+
+<h3>1．1個あたりを出す</h3>
+<span class="f">1個あたり ＝ 全体の金額 ÷ 個数</span>
+<div class="ex"><b class="tag">例</b>60粒を2,400円で仕入れた<span class="calc">2,400 ÷ 60 ＝ 1粒40円</span></div>
+<div class="warn"><b class="tag">間違えやすい</b>「円 ÷ 個」です。逆に 60 ÷ 2,400 と打つと 0.025 になり、これは「1円あたり0.025粒」という別の数字です。</div>
+
+<h3>2．どちらが得かを比べる</h3>
+<div class="ex"><b class="tag">例</b>
+A：48粒で3,360円 → 3,360 ÷ 48 ＝ 1粒70円<br>
+B：60粒で3,900円 → 3,900 ÷ 60 ＝ 1粒65円<br>
+1粒あたりは B の方が安い、と分かります。</div>
+
+<h3>3．1個あたりから、セットの原価を作る</h3>
+<div class="ex"><b class="tag">例</b>1粒45円のチョコを60粒つめる<span class="calc">45 × 60 ＝ 2,700円</span></div>
+
+<h3>4．1件あたりにかかるお金を足す</h3>
+<p>商品の原価だけでなく、1件送るたびにかかるお金も「1件あたり」で足します。</p>
+<div class="ex"><b class="tag">例</b>
+商品 2,700円 ＋ 箱 85円 ＋ 送料 650円<span class="calc">＝ 1件あたり 3,435円</span></div>
+<div class="point"><b class="tag">ポイント</b>まとめて払っているお金も、割れば1件あたりになります。<br>段ボール100枚で8,500円 → 1枚85円<br>月の広告費30,000円で注文120件 → 1件250円</div>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>36粒で1,800円。1粒いくら？</summary><p class="ans">50円（1,800 ÷ 36）</p></details>
+<details class="check"><summary>1袋600円が24袋入ったケース。1ケースいくら？</summary><p class="ans">14,400円（600 × 24）</p></details>
+</section>
+
+<!-- ---------- 第6章 ---------- -->
+<section class="chapter" id="c6" data-title="比" data-sub="分ける・同じ割合で増やす">
+<button class="back" data-home>← もくじ</button>
+<h2>第6章　比</h2>
+<p class="lead">比は「2つ以上の数の釣り合い」です。中身の配分を決めるとき、費用を分けるとき、量を増やしたときの金額を出すときに使います。</p>
+
+<h3>1．比をかんたんにする</h3>
+<p>両方を同じ数で割ります。</p>
+<div class="ex"><b class="tag">例</b><span class="calc">600：400 → 3：2（両方を200で割る）</span></div>
+
+<h3>2．比で分ける</h3>
+<p>比を足した数で全体を割ると、「1つ分」が出ます。</p>
+<div class="ex"><b class="tag">例</b>60粒を ミルク：ダーク ＝ 3：2 にする<br>
+3 ＋ 2 ＝ 5 → 60 ÷ 5 ＝ 12（1つ分）<span class="calc">ミルク 12 × 3 ＝ 36粒、ダーク 12 × 2 ＝ 24粒</span>
+最後に 36 ＋ 24 ＝ 60 で確かめます。</div>
+
+<h3>3．同じ割合で増やす</h3>
+<div class="ex"><b class="tag">例</b>24粒で1,680円。同じ単価で60粒なら？<br>
+1粒あたり：1,680 ÷ 24 ＝ 70円<span class="calc">70 × 60 ＝ 4,200円</span>
+第5章の「1個あたり」を使うのが、いちばん確実です。</div>
+
+<h3>4．広告費と売上</h3>
+<p>「広告費1に対して売上8」のように使います。</p>
+<div class="ex"><b class="tag">例</b>広告費：売上 ＝ 1：8 で、広告費が25,000円<span class="calc">25,000 × 8 ＝ 売上 200,000円</span></div>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>1,500：4,500 をかんたんにすると？</summary><p class="ans">1：3</p></details>
+<details class="check"><summary>送料900円を A：B ＝ 2：1 で分けると？</summary><p class="ans">A 600円、B 300円</p></details>
+</section>
+
+<!-- ---------- 第7章 ---------- -->
+<section class="chapter" id="c7" data-title="逆算" data-sub="「いくらにすれば？」を求める">
+<button class="back" data-home>← もくじ</button>
+<h2>第7章　逆算</h2>
+<p class="lead">「利益を残すには、いくらで売ればいいか」は、答えから元をたどる計算です。中学1年の方程式にあたりますが、使うのは1つの決まりだけです。</p>
+
+<h3>1．かけ算の逆は割り算</h3>
+<div class="ex"><b class="tag">例</b>□ × 0.8 ＝ 3,200<span class="calc">□ ＝ 3,200 ÷ 0.8 ＝ 4,000</span>
+「20%OFFにして3,200円になるのは、元がいくらのとき？」という意味です。</div>
+<table>
+<tr><th>式</th><th>□の出し方</th></tr>
+<tr><td>□ × 3 ＝ 12</td><td>12 ÷ 3</td></tr>
+<tr><td>□ ÷ 3 ＝ 4</td><td>4 × 3</td></tr>
+<tr><td>□ ＋ 3 ＝ 10</td><td>10 − 3</td></tr>
+<tr><td>□ − 3 ＝ 7</td><td>7 ＋ 3</td></tr>
+</table>
+
+<h3>2．利益率から売価を決める</h3>
+<p>利益率30%なら、原価は売価の残り70%です。</p>
+<span class="f">売価 ＝ 原価 ÷（1 − 利益率）</span>
+<div class="ex"><b class="tag">例</b>原価2,800円、利益率30%にしたい<span class="calc">2,800 ÷ 0.7 ＝ 4,000円</span></div>
+<div class="warn"><b class="tag">間違えやすい</b>原価に30%を乗せる（2,800 × 1.3 ＝ 3,640円）と、利益は840円、利益率は 840 ÷ 3,640 ＝ 約23% にしかなりません。利益率は<b>売価をもとにする</b>からです。</div>
+
+<h3>3．手数料も入れて売価を決める</h3>
+<p>手数料も売価に対する割合なら、利益率と一緒に引きます。</p>
+<span class="f">売価 ＝ 原価 ÷（1 − 手数料率 − 利益率）</span>
+<div class="ex"><b class="tag">例</b>原価2,100円、手数料10%、利益率20%を残したい<span class="calc">2,100 ÷（1 − 0.1 − 0.2）＝ 2,100 ÷ 0.7 ＝ 3,000円</span>
+確かめ：3,000 − 手数料300 − 原価2,100 ＝ 600円。600 ÷ 3,000 ＝ 20%。</div>
+
+<h3>4．何個売れば元が取れるか</h3>
+<span class="f">必要な個数 ＝ かかったお金 ÷ 1個あたりの利益</span>
+<div class="ex"><b class="tag">例</b>撮影に30,000円かかった。1個売ると500円残る<span class="calc">30,000 ÷ 500 ＝ 60個</span></div>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>□ × 1.08 ＝ 4,320。□は？</summary><p class="ans">4,000（4,320 ÷ 1.08）</p></details>
+<details class="check"><summary>原価1,400円、利益率30%。売価は？</summary><p class="ans">2,000円（1,400 ÷ 0.7）</p></details>
+</section>
+
+<!-- ---------- 第8章 ---------- -->
+<section class="chapter" id="c8" data-title="商売の言葉" data-sub="粗利・値入率・損益分岐点">
+<button class="back" data-home>← もくじ</button>
+<h2>第8章　商売の言葉</h2>
+<p class="lead">ここからは算数ではなく言葉の意味です。計算は第7章までで全部そろっています。<br>※この章の手数料率や送料は、計算の練習用の数字です。実際の率や、どの金額にかかるかは、モールごとにちがいます。</p>
+
+<h3>1．原価・粗利</h3>
+<table>
+<tr><th class="l">言葉</th><th class="l">式</th><th>売価4,000円・原価2,400円なら</th></tr>
+<tr><td class="l">粗利（あらり）</td><td class="l">売価 − 原価</td><td>1,600円</td></tr>
+<tr><td class="l">粗利率</td><td class="l">粗利 ÷ 売価</td><td>40%</td></tr>
+<tr><td class="l">原価率</td><td class="l">原価 ÷ 売価</td><td>60%</td></tr>
+<tr><td class="l">値入率（ねいれりつ）</td><td class="l">粗利 ÷ 原価</td><td>約66.7%</td></tr>
+</table>
+<div class="point"><b class="tag">ポイント</b>粗利率と原価率は、足すと必ず100%です。</div>
+<div class="warn"><b class="tag">間違えやすい</b>同じ1,600円の粗利でも、売価で割れば40%、原価で割れば66.7%です。「利益率〇%」と聞いたら、<b>何をもとにした率か</b>を必ず確かめます。ふつう「利益率」は売価がもとです。</div>
+
+<h3>2．手元に残るお金</h3>
+<p>粗利から、さらに1件ごとにかかるお金を引きます。</p>
+<div class="ex"><b class="tag">例</b>売価4,000円
+<table>
+<tr><td class="l">原価</td><td>2,400円</td></tr>
+<tr><td class="l">手数料（売価の10%）</td><td>400円</td></tr>
+<tr><td class="l">送料</td><td>600円</td></tr>
+<tr><td class="l">箱など</td><td>100円</td></tr>
+<tr><th class="l">残り</th><th>500円（12.5%）</th></tr>
+</table></div>
+
+<h3>3．クーポンを出すとどうなるか</h3>
+<div class="ex"><b class="tag">例</b>上の商品に、店が負担する20%OFFクーポン
+<table>
+<tr><td class="l">売価</td><td>3,200円</td></tr>
+<tr><td class="l">原価</td><td>2,400円</td></tr>
+<tr><td class="l">手数料（10%）</td><td>320円</td></tr>
+<tr><td class="l">送料</td><td>600円</td></tr>
+<tr><td class="l">箱など</td><td>100円</td></tr>
+<tr><th class="l">残り</th><th>−220円（赤字）</th></tr>
+</table>
+残りが12.5%しかない商品に20%引きを出すと、売るたびに赤字になります。</div>
+<div class="point"><b class="tag">ポイント</b>クーポンを決める前に、「残りの率」を出します。<b>残りの率より大きい割引は赤字</b>です。</div>
+
+<h3>4．損益分岐点</h3>
+<p>赤字でも黒字でもなくなる、ちょうどの件数です。</p>
+<span class="f">損益分岐の件数 ＝ 毎月決まってかかるお金 ÷ 1件あたりの残り</span>
+<div class="ex"><b class="tag">例</b>毎月60,000円かかる。1件で500円残る<span class="calc">60,000 ÷ 500 ＝ 120件</span>120件を超えた分が、利益になります。</div>
+
+<h3>5．売上を3つに分ける</h3>
+<span class="f">売上 ＝ 訪問者数 × 転換率 × 客単価</span>
+<div class="ex"><b class="tag">例</b>10,000人が来て、2%が買い、1人4,000円<span class="calc">10,000 × 0.02 × 4,000 ＝ 800,000円</span></div>
+<p>売上を上げる方法は、この3つのどれかを上げることしかありません。どれが弱いかを見るための式です。</p>
+
+<h3>6．税込と税抜をそろえる</h3>
+<p>売価が税込で、原価が税抜のまま引き算をすると、利益が多く見えてしまいます。計算の前に、<b>どちらかにそろえます</b>。</p>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>売価5,000円、原価3,000円。粗利率は？</summary><p class="ans">40%（2,000 ÷ 5,000）</p></details>
+<details class="check"><summary>原価率が65%なら、粗利率は？</summary><p class="ans">35%</p></details>
+</section>
+
+<!-- ---------- 第9章 平均 ---------- -->
+<section class="chapter" id="c10" data-title="平均" data-sub="客単価・平均原価・レビューの点数">
+<button class="back" data-home>← もくじ</button>
+<h2>第9章　平均</h2>
+<p class="lead">「1日平均〇件」「客単価〇円」「レビュー平均4.3」は、すべて同じ計算です。便利な数字ですが、だまされやすい所が2つあります。</p>
+
+<h3>1．平均は「合計 ÷ 個数」</h3>
+<span class="f">平均 ＝ 合計 ÷ 個数</span>
+<div class="ex"><b class="tag">例</b>5日間の注文件数が 30、42、36、48、44件<br>
+合計：30 ＋ 42 ＋ 36 ＋ 48 ＋ 44 ＝ 200件<span class="calc">200 ÷ 5 ＝ 1日平均40件</span></div>
+
+<h3>2．平均から合計にもどす</h3>
+<span class="f">合計 ＝ 平均 × 個数</span>
+<div class="ex"><b class="tag">例</b>1日平均40件のまま30日つづくと<span class="calc">40 × 30 ＝ 1,200件</span></div>
+
+<h3>3．客単価も平均</h3>
+<span class="f">客単価 ＝ 売上 ÷ 注文件数</span>
+<div class="ex"><b class="tag">例</b>売上720,000円、注文200件<span class="calc">720,000 ÷ 200 ＝ 3,600円</span></div>
+
+<h3>4．飛びぬけた数に引っぱられる</h3>
+<div class="ex"><b class="tag">例</b>5件の注文金額が 3,000円、3,200円、2,800円、3,000円、18,000円<br>
+合計30,000円 ÷ 5 ＝ <b>平均6,000円</b><br>
+でも、ふつうのお客様は3,000円前後です。1件のまとめ買いが、平均を2倍に見せています。</div>
+<div class="point"><b class="tag">ポイント</b>こういうときは、小さい順に並べて<b>真ん中の値</b>（中央値）を見ます。<br>2,800、3,000、<b>3,000</b>、3,200、18,000 → 真ん中は3,000円。こちらの方が実感に合います。</div>
+
+<h3>5．平均どうしを足して2で割ってはいけない</h3>
+<div class="ex"><b class="tag">例</b>
+1回目：200個を1個50円で仕入れ（10,000円）<br>
+2回目：300個を1個60円で仕入れ（18,000円）<br>
+1個あたりの平均は？<span class="calc">（10,000 ＋ 18,000）÷（200 ＋ 300）＝ 28,000 ÷ 500 ＝ 56円</span></div>
+<div class="warn"><b class="tag">間違えやすい</b>（50 ＋ 60）÷ 2 ＝ 55円 としてしまう間違いです。個数がちがうときは、必ず<b>合計の金額 ÷ 合計の個数</b>にもどします。店ごとの客単価、月ごとの転換率をまとめるときも同じです。</div>
+
+<h3>6．レビューの平均点</h3>
+<div class="ex"><b class="tag">例</b>★5が30件、★4が15件、★1が5件<br>
+点数の合計：5 × 30 ＋ 4 × 15 ＋ 1 × 5 ＝ 150 ＋ 60 ＋ 5 ＝ 215<br>
+件数の合計：30 ＋ 15 ＋ 5 ＝ 50件<span class="calc">215 ÷ 50 ＝ 4.3</span></div>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>4日間の売上が12万、15万、9万、24万円。1日平均は？</summary><p class="ans">15万円（60 ÷ 4）</p></details>
+<details class="check"><summary>客単価3,500円で注文が120件。売上は？</summary><p class="ans">420,000円（3,500 × 120）</p></details>
+</section>
+
+<!-- ---------- 第10章 表とグラフ ---------- -->
+<section class="chapter" id="c11" data-title="表とグラフの読み取り" data-sub="売上レポートを正しく読む">
+<button class="back" data-home>← もくじ</button>
+<h2>第10章　表とグラフの読み取り</h2>
+<p class="lead">新しい計算は出てきません。表やグラフから数字を正しく拾って、第3章の割合と第9章の平均を使うだけです。</p>
+
+<h3>1．数字の前に、題名・単位・期間を見る</h3>
+<table>
+<tr><th class="l" colspan="2">モール別の売上（9月・単位：千円）</th></tr>
+<tr><td class="l">楽天</td><td>3,000</td></tr>
+<tr><td class="l">ヤフー</td><td>1,500</td></tr>
+<tr><td class="l">その他</td><td>500</td></tr>
+<tr><th class="l">合計</th><th>5,000</th></tr>
+</table>
+<div class="warn"><b class="tag">間違えやすい</b>「単位：千円」の表の 3,000 は、3,000円ではなく <b>3,000千円 ＝ 300万円</b>です。千円なら0を3つ、万円なら0を4つ足して読みます。</div>
+
+<h3>2．構成比を出す</h3>
+<p>全体のうち、それぞれが何％をしめるかです。第3章の「部分 ÷ 全体」です。</p>
+<span class="f">構成比 ＝ その部分 ÷ 合計</span>
+<div class="ex"><b class="tag">例</b>上の表で<br>
+楽天：3,000 ÷ 5,000 ＝ 60%<br>
+ヤフー：1,500 ÷ 5,000 ＝ 30%<br>
+その他：500 ÷ 5,000 ＝ 10%<br>
+全部足すと100%になります。ならなければ、どこかがまちがっています。</div>
+
+<h3>3．グラフの種類と使い道</h3>
+<table>
+<tr><th>種類</th><th class="l">何を見るか</th><th class="l">例</th></tr>
+<tr><td>棒グラフ</td><td class="l">大きさを比べる</td><td class="l">商品ごとの売上</td></tr>
+<tr><td>折れ線グラフ</td><td class="l">時間による変化</td><td class="l">毎月の訪問者数</td></tr>
+<tr><td>円・帯グラフ</td><td class="l">全体の内訳（構成比）</td><td class="l">モール別の売上の割合</td></tr>
+</table>
+<div class="fig" data-fig="monthly"></div>
+<div class="ex"><b class="tag">読み方</b>
+いちばん多い月：8月の210万円<br>
+4月から8月で：210 ÷ 120 ＝ 1.75倍<br>
+6か月の平均：（120＋150＋135＋180＋210＋165）÷ 6 ＝ 960 ÷ 6 ＝ 160万円</div>
+
+<h3>4．縦の目盛りが0から始まっているか</h3>
+<p>下の2つは<b>同じ数字</b>（A＝100、B＝110）のグラフです。</p>
+<div class="fig fig2"><div data-fig="axis0"></div><div data-fig="axis95"></div></div>
+<div class="warn"><b class="tag">間違えやすい</b>右は目盛りが95から始まっているので、Bが3倍あるように見えます。実際の差は10%です。棒の長さではなく、<b>目盛りの数字</b>で読みます。</div>
+
+<h3>5．「数」と「率」は両方見る</h3>
+<div class="ex"><b class="tag">例1</b>「前月比200%」でも、売上が1万円から2万円になっただけ、ということがあります。率が大きくても、元の数が小さければ影響は小さいです。</div>
+<div class="ex"><b class="tag">例2</b>転換率が3%から2.5%に下がった。でも訪問者は10,000人から15,000人に増えた。<br>
+先月：10,000 × 0.03 ＝ 300件<br>
+今月：15,000 × 0.025 ＝ 375件<br>
+率は下がっても、注文は増えています。</div>
+
+<h3>6．「ポイント」と「％」のちがい</h3>
+<div class="ex"><b class="tag">例</b>転換率が2%から3%になった<br>
+引き算で見ると：3 − 2 ＝ <b>1ポイント増</b><br>
+割合で見ると：3 ÷ 2 ＝ 1.5 → <b>50%増</b><br>
+どちらも正しい言い方です。「1%増えた」と言うと、どちらの意味か分からなくなります。</div>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>「単位：千円」の表に 1,250 とある。何円？</summary><p class="ans">1,250,000円（125万円）</p></details>
+<details class="check"><summary>合計400万円のうち100万円。構成比は？</summary><p class="ans">25%（100 ÷ 400）</p></details>
+</section>
+
+<!-- ---------- 第11章 ---------- -->
+<section class="chapter" id="c9" data-title="暗算のコツ" data-sub="電卓なしで見当をつける">
+<button class="back" data-home>← もくじ</button>
+<h2>第11章　暗算のコツ</h2>
+<p class="lead">会話の中でさっと答えたいとき用です。10%さえ出せれば、ほかは組み合わせで出せます。</p>
+
+<h3>1．10%から組み立てる</h3>
+<table>
+<tr><th>出したい割合</th><th class="l">やり方</th><th>4,320円なら</th></tr>
+<tr><td>10%</td><td class="l">桁を1つ下げる</td><td>432円</td></tr>
+<tr><td>5%</td><td class="l">10%の半分</td><td>216円</td></tr>
+<tr><td>1%</td><td class="l">桁を2つ下げる</td><td>43.2円</td></tr>
+<tr><td>20%</td><td class="l">10%の2倍</td><td>864円</td></tr>
+<tr><td>15%</td><td class="l">10% ＋ 5%</td><td>648円</td></tr>
+<tr><td>8%</td><td class="l">10% − 1%を2つ</td><td>345.6円</td></tr>
+</table>
+
+<h3>2．割引後の値段</h3>
+<p>30%OFFなら、10%を出して7倍します。</p>
+<div class="ex"><b class="tag">例</b>4,320円の30%OFF<span class="calc">432 × 7 ＝ 3,024円</span></div>
+
+<h3>3．半分・4分の1</h3>
+<table>
+<tr><th>計算</th><th class="l">言い換え</th></tr>
+<tr><td>× 0.5</td><td class="l">半分にする</td></tr>
+<tr><td>× 0.25</td><td class="l">4で割る（半分の半分）</td></tr>
+<tr><td>÷ 0.5</td><td class="l">2倍にする</td></tr>
+<tr><td>÷ 0.25</td><td class="l">4倍にする</td></tr>
+</table>
+
+<h3>4．きりのいい数に丸める</h3>
+<p>2,980円の30%は、「3,000円の30%で900円くらい」で十分です（正しくは894円）。会話では見当、決めるときは電卓、と使い分けます。</p>
+
+<h3>たしかめ</h3>
+<details class="check"><summary>6,800円の15%は？</summary><p class="ans">1,020円（680 ＋ 340）</p></details>
+<details class="check"><summary>4,800円の25%は？</summary><p class="ans">1,200円（4で割る）</p></details>
+</section>
+
+<div class="navrow noprint" id="chapnav" style="display:none">
+  <button class="btn sub" id="prevbtn">← 前の章</button>
+  <button class="btn ok" id="donebtn">読んだ</button>
+  <button class="btn" id="nextbtn">次の章 →</button>
+</div>
+
+</div><!-- /v-text -->
+
+<!-- ===================== 練習問題 ===================== -->
+<div class="view" id="v-mondai">
+  <div class="noprint">
+    <h2>練習問題</h2>
+    <p class="lead">紙に印刷して解く用です。「印刷」から「練習問題を印刷」を選んでください。電卓は使ってかまいません。途中の式も書きます。</p>
+  </div>
+  <div id="mondai"></div>
+</div>
+
+<!-- ===================== 解答 ===================== -->
+<div class="view" id="v-kotae">
+  <h2>解答と途中の式</h2>
+  <p class="lead">答えだけでなく、式が合っているかを見てください。式が合っていて答えがちがうなら、電卓の打ち間違いです。</p>
+  <div id="kotae"></div>
+</div>
+
+<!-- ===================== 印刷 ===================== -->
+<div class="view" id="v-print">
+  <h2>印刷</h2>
+  <p class="lead">押すと印刷の画面が開きます。用紙はA4です。携帯からは、プリンターを選ぶか「PDFに保存」を選べます。</p>
+  <div class="card">
+    <b>練習問題</b>（書きこむ場所つき・全12回）
+    <div class="navrow"><button class="btn" data-print="mondai">練習問題を印刷</button></div>
+  </div>
+  <div class="card">
+    <b>解答と途中の式</b>
+    <div class="navrow"><button class="btn" data-print="kotae">解答を印刷</button></div>
+  </div>
+  <div class="card">
+    <b>教材</b>（目次と第1章〜第11章の全部）
+    <div class="navrow"><button class="btn sub" data-print="text">教材を印刷</button></div>
+  </div>
+</div>
+
+</main>
+
+<nav class="tabs">
+  <button data-view="text" class="on">教材</button>
+  <button data-view="mondai">練習問題</button>
+  <button data-view="kotae">解答</button>
+  <button data-view="print">印刷</button>
+</nav>
+
+<script>
+/* ---------- 練習問題のデータ（q=問題 / w=途中の式 / a=答え / long=書く場所を広く） ---------- */
+var SETS = [
+{t:"第1章　小数のかけ算・割り算", qs:[
+ {q:"5,000 × 0.1", w:"桁を1つ下げる", a:"500"},
+ {q:"5,000 × 0.01", w:"桁を2つ下げる", a:"50"},
+ {q:"3,600 × 0.2", w:"360 × 2", a:"720"},
+ {q:"4,320 × 0.9", w:"432 × 9", a:"3,888"},
+ {q:"2,500 × 1.08", w:"2,500 ＋ 2,500 × 0.08 ＝ 2,500 ＋ 200", a:"2,700"},
+ {q:"1,200 ÷ 0.8", w:"1より小さい数で割るので、1,200より大きくなる", a:"1,500"},
+ {q:"3,500 ÷ 0.7", w:"3,500 ÷ 0.7", a:"5,000"},
+ {q:"980 ÷ 0.1 を計算しましょう。また、「÷ 0.1」は「× いくつ」と同じですか。", w:"980 ÷ 0.1 ＝ 9,800", a:"9,800。× 10 と同じ"}
+]},
+{t:"第2章　分数・小数・％の行き来", qs:[
+ {q:"25% を小数に直しましょう。", w:"25 ÷ 100", a:"0.25"},
+ {q:"8% を小数に直しましょう。", w:"8 ÷ 100", a:"0.08"},
+ {q:"120% を小数に直しましょう。", w:"120 ÷ 100", a:"1.2"},
+ {q:"0.3 を％に直しましょう。", w:"0.3 × 100", a:"30%"},
+ {q:"0.05 を％に直しましょう。", w:"0.05 × 100", a:"5%"},
+ {q:"1.5 を％に直しましょう。", w:"1.5 × 100", a:"150%"},
+ {q:"2/5 を小数と％に直しましょう。", w:"2 ÷ 5 ＝ 0.4", a:"0.4、40%"},
+ {q:"3割5分 を小数と％に直しましょう。", w:"3割＝0.3、5分＝0.05", a:"0.35、35%"},
+ {q:"1/8 を小数と％に直しましょう。", w:"1 ÷ 8 ＝ 0.125", a:"0.125、12.5%"},
+ {q:"0.5% を小数に直しましょう。", w:"0.5 ÷ 100", a:"0.005"}
+]},
+{t:"第3章　割合の基本", qs:[
+ {q:"2,000円の35%はいくらですか。", w:"2,000 × 0.35", a:"700円"},
+ {q:"4,320円の10%はいくらですか。", w:"4,320 × 0.1", a:"432円"},
+ {q:"4,320円の5%はいくらですか。", w:"4,320 × 0.05", a:"216円"},
+ {q:"12,000円の2.5%はいくらですか。", w:"12,000 × 0.025", a:"300円"},
+ {q:"5,000円のうち、1,500円は何％ですか。", w:"1,500 ÷ 5,000 ＝ 0.3", a:"30%"},
+ {q:"売上80万円のうち、広告費は4万円でした。広告費は売上の何％ですか。", w:"4 ÷ 80 ＝ 0.05", a:"5%"},
+ {q:"利益が600円で、これは売価の20%にあたります。売価はいくらですか。", w:"600 ÷ 0.2", a:"3,000円"},
+ {q:"2,000人がページを見て、50人が買いました。買った人は何％ですか。", w:"50 ÷ 2,000 ＝ 0.025", a:"2.5%"},
+ {q:"先月の売上は150万円、今月は180万円でした。今月は先月の何％ですか。", w:"180 ÷ 150 ＝ 1.2", a:"120%"},
+ {q:"300個仕入れたうち、45個が訳あり品でした。訳あり品は何％ですか。", w:"45 ÷ 300 ＝ 0.15", a:"15%"}
+]},
+{t:"第4章　増やす・減らす", qs:[
+ {q:"4,000円の20%OFFはいくらですか。", w:"4,000 × 0.8", a:"3,200円"},
+ {q:"4,320円の30%OFFはいくらですか。", w:"4,320 × 0.7", a:"3,024円"},
+ {q:"2,500円を10%値上げすると、いくらですか。", w:"2,500 × 1.1", a:"2,750円"},
+ {q:"税抜3,000円の商品（税率10%）の税込はいくらですか。", w:"3,000 × 1.1", a:"3,300円"},
+ {q:"税込4,320円の食品（税率8%）の税抜はいくらですか。", w:"4,320 ÷ 1.08", a:"4,000円"},
+ {q:"税込5,500円の商品（税率10%）の税抜はいくらですか。", w:"5,500 ÷ 1.1", a:"5,000円"},
+ {q:"4,320円の商品を3,999円にしました。何％引きですか（小数第1位まで）。", w:"（4,320 − 3,999）÷ 4,320 ＝ 321 ÷ 4,320 ＝ 0.0743…", a:"約7.4%引き", long:1},
+ {q:"20%OFFのあと、さらに5%引きになります。合わせて何％引きですか。", w:"0.8 × 0.95 ＝ 0.76。残りが76%", a:"24%引き", long:1},
+ {q:"前年の売上は200万円でした。今年が前年比115%なら、今年の売上はいくらですか。", w:"200 × 1.15", a:"230万円"},
+ {q:"前年の売上は250万円、今年は200万円でした。前年比は何％ですか。", w:"200 ÷ 250 ＝ 0.8", a:"80%（20%減）"},
+ {q:"1,000円を50%値上げしたあと、50%値下げしました。いくらになりますか。", w:"1,000 × 1.5 ＝ 1,500。1,500 × 0.5 ＝ 750", a:"750円", long:1}
+]},
+{t:"第5章　単位あたりの量", qs:[
+ {q:"60粒を3,000円で仕入れました。1粒あたりいくらですか。", w:"3,000 ÷ 60", a:"50円"},
+ {q:"1kg（約80粒）を4,000円で仕入れました。1粒あたりいくらですか。", w:"4,000 ÷ 80", a:"50円"},
+ {q:"A：24粒で1,680円、B：36粒で2,340円。1粒あたりが安いのはどちらですか。", w:"A：1,680 ÷ 24 ＝ 70円。B：2,340 ÷ 36 ＝ 65円", a:"B（1粒65円）", long:1},
+ {q:"1粒45円のチョコを60粒つめたセットの、商品の原価はいくらですか。", w:"45 × 60", a:"2,700円"},
+ {q:"段ボールを100枚8,500円で買いました。1枚あたりいくらですか。", w:"8,500 ÷ 100", a:"85円"},
+ {q:"商品の原価2,700円、箱85円、送料650円。1件あたりにかかるお金は合わせていくらですか。", w:"2,700 ＋ 85 ＋ 650", a:"3,435円"},
+ {q:"時給1,200円の人が、1時間に40件を梱包します。1件あたりの人件費はいくらですか。", w:"1,200 ÷ 40", a:"30円"},
+ {q:"月の広告費が30,000円で、注文が120件ありました。1件あたりの広告費はいくらですか。", w:"30,000 ÷ 120", a:"250円"},
+ {q:"10kgを38,000円で仕入れました。1粒は12.5gです。全部で何粒で、1粒あたりいくらですか。", w:"10kg ＝ 10,000g。10,000 ÷ 12.5 ＝ 800粒。38,000 ÷ 800 ＝ 47.5", a:"800粒、1粒47.5円", long:1}
+]},
+{t:"第6章　比", qs:[
+ {q:"600：400 をかんたんな比にしましょう。", w:"両方を200で割る", a:"3：2"},
+ {q:"1,500：4,500 をかんたんな比にしましょう。", w:"両方を1,500で割る", a:"1：3"},
+ {q:"60粒を ミルク：ダーク ＝ 3：2 にします。それぞれ何粒ですか。", w:"3 ＋ 2 ＝ 5。60 ÷ 5 ＝ 12。12 × 3 ＝ 36、12 × 2 ＝ 24", a:"ミルク36粒、ダーク24粒", long:1},
+ {q:"送料1,200円を A：B ＝ 3：1 で分けます。それぞれいくらですか。", w:"3 ＋ 1 ＝ 4。1,200 ÷ 4 ＝ 300。300 × 3 ＝ 900", a:"A 900円、B 300円", long:1},
+ {q:"24粒で1,680円です。同じ単価で60粒なら、いくらですか。", w:"1,680 ÷ 24 ＝ 70円。70 × 60", a:"4,200円", long:1},
+ {q:"広告費：売上 ＝ 1：8 です。広告費が25,000円なら、売上はいくらですか。", w:"25,000 × 8", a:"200,000円"},
+ {q:"広告費：売上 ＝ 1：12 です。売上60万円を目指すなら、広告費はいくらですか。", w:"600,000 ÷ 12", a:"50,000円"},
+ {q:"48粒を4種類で 4：3：3：2 に分けます。それぞれ何粒ですか。", w:"4 ＋ 3 ＋ 3 ＋ 2 ＝ 12。48 ÷ 12 ＝ 4。4 × 4、4 × 3、4 × 3、4 × 2", a:"16粒、12粒、12粒、8粒", long:1}
+]},
+{t:"第7章　逆算", qs:[
+ {q:"□ × 0.9 ＝ 2,700　□はいくつですか。", w:"2,700 ÷ 0.9", a:"3,000"},
+ {q:"□ ÷ 4 ＝ 350　□はいくつですか。", w:"350 × 4", a:"1,400"},
+ {q:"□ × 1.1 ＝ 6,600　□はいくつですか。", w:"6,600 ÷ 1.1", a:"6,000"},
+ {q:"原価1,800円の商品を、利益率40%で売りたい。売価はいくらですか。", w:"1,800 ÷（1 − 0.4）＝ 1,800 ÷ 0.6", a:"3,000円"},
+ {q:"原価3,000円の商品を、利益率25%で売りたい。売価はいくらですか。", w:"3,000 ÷ 0.75", a:"4,000円"},
+ {q:"原価2,100円、手数料は売価の10%。利益率20%を残すには、売価はいくらですか。", w:"2,100 ÷（1 − 0.1 − 0.2）＝ 2,100 ÷ 0.7", a:"3,000円", long:1},
+ {q:"20%OFFにしたあとの値段を3,600円にしたい。元の売価はいくらにしますか。", w:"□ × 0.8 ＝ 3,600。3,600 ÷ 0.8", a:"4,500円"},
+ {q:"毎月50,000円の出店料がかかります。1個売ると400円残ります。何個売れば出店料の元が取れますか。", w:"50,000 ÷ 400", a:"125個"},
+ {q:"1個の利益が400円の商品を250個売ると、利益は10万円です。クーポンで1個の利益が250円になると、同じ10万円を得るには何個売る必要がありますか。", w:"100,000 ÷ 250", a:"400個", long:1},
+ {q:"食品（税率8%）を、税込4,320円で売りたい。税抜はいくらにしますか。", w:"4,320 ÷ 1.08", a:"4,000円"}
+]},
+{t:"第8章　商売の言葉", qs:[
+ {q:"売価5,000円、原価3,000円。粗利、粗利率、原価率を出しましょう。", w:"5,000 − 3,000 ＝ 2,000。2,000 ÷ 5,000 ＝ 0.4。3,000 ÷ 5,000 ＝ 0.6", a:"粗利2,000円、粗利率40%、原価率60%", long:1},
+ {q:"上の商品の値入率（原価をもとにした率）は何％ですか（小数第1位まで）。", w:"2,000 ÷ 3,000 ＝ 0.666…", a:"約66.7%"},
+ {q:"原価2,000円に50%を乗せて、売価を3,000円にしました。粗利率は何％ですか（小数第1位まで）。", w:"粗利 1,000。1,000 ÷ 3,000 ＝ 0.333…", a:"約33.3%"},
+ {q:"売価3,000円、原価1,500円、手数料は売価の10%、送料500円、箱50円。1件あたりの残りはいくらで、売価の何％ですか（小数第1位まで）。", w:"手数料 3,000 × 0.1 ＝ 300。3,000 − 1,500 − 300 − 500 − 50 ＝ 650。650 ÷ 3,000 ＝ 0.2166…", a:"650円、約21.7%", long:1},
+ {q:"上の商品に、店が負担する15%OFFクーポンを出します。1件あたりの残りはいくらになりますか。", w:"売価 3,000 × 0.85 ＝ 2,550。手数料 255。2,550 − 1,500 − 255 − 500 − 50", a:"245円", long:1},
+ {q:"クーポンを出しても、出す前と同じ合計の利益を得るには、何倍の件数を売る必要がありますか（小数第1位まで）。", w:"650 ÷ 245 ＝ 2.65…", a:"約2.7倍"},
+ {q:"訪問者8,000人、転換率2.5%、客単価3,600円。注文件数と売上はいくらですか。", w:"8,000 × 0.025 ＝ 200件。200 × 3,600", a:"200件、720,000円", long:1},
+ {q:"上で、転換率だけが3%に上がりました。売上はいくらになり、何％増えますか。", w:"8,000 × 0.03 ＝ 240件。240 × 3,600 ＝ 864,000。864,000 ÷ 720,000 ＝ 1.2", a:"864,000円、20%増", long:1},
+ {q:"売価4,000円の商品で、ポイントを売価の9%分、店が負担します。1件あたりの負担はいくらですか。", w:"4,000 × 0.09", a:"360円"},
+ {q:"毎月60,000円が決まってかかります。1件あたりの残りは650円です。何件売れば赤字でなくなりますか。", w:"60,000 ÷ 650 ＝ 92.3…。92件では足りない", a:"93件", long:1}
+]},
+{t:"第9章　平均", qs:[
+ {q:"月〜金の注文件数は 25、31、28、40、36件でした。1日平均は何件ですか。", w:"25 ＋ 31 ＋ 28 ＋ 40 ＋ 36 ＝ 160。160 ÷ 5", a:"32件", long:1},
+ {q:"1日平均32件のまま30日つづくと、合計は何件ですか。", w:"32 × 30", a:"960件"},
+ {q:"売上540,000円、注文150件。客単価はいくらですか。", w:"540,000 ÷ 150", a:"3,600円"},
+ {q:"3か月の売上は180万円、210万円、240万円でした。月平均はいくらですか。", w:"180 ＋ 210 ＋ 240 ＝ 630。630 ÷ 3", a:"210万円"},
+ {q:"5件の注文金額は 2,000円、2,400円、2,200円、2,400円、16,000円でした。平均と、真ん中の値（中央値）を出しましょう。", w:"合計 25,000 ÷ 5 ＝ 5,000。小さい順：2,000、2,200、2,400、2,400、16,000", a:"平均5,000円、真ん中の値2,400円", long:1},
+ {q:"1回目は200個を1個50円、2回目は300個を1個60円で仕入れました。1個あたりの平均の原価はいくらですか。", w:"200 × 50 ＝ 10,000。300 × 60 ＝ 18,000。28,000 ÷ 500", a:"56円", long:1},
+ {q:"A店は注文100件で客単価3,000円、B店は注文400件で客単価4,000円です。2店を合わせた客単価はいくらですか。", w:"100 × 3,000 ＝ 300,000。400 × 4,000 ＝ 1,600,000。1,900,000 ÷ 500", a:"3,800円", long:1},
+ {q:"4日間の平均が30件でした。5日目が50件だったとき、5日間の平均は何件ですか。", w:"4日間の合計 30 × 4 ＝ 120。（120 ＋ 50）÷ 5 ＝ 170 ÷ 5", a:"34件", long:1},
+ {q:"レビューが ★5が30件、★4が15件、★1が5件あります。平均は何点ですか。", w:"5 × 30 ＋ 4 × 15 ＋ 1 × 5 ＝ 215。件数 50。215 ÷ 50", a:"4.3点", long:1}
+]},
+{t:"第10章　表とグラフの読み取り", fig:"FIG10", qs:[
+ {q:"【表】商品Aの売上は何円ですか。", w:"単位が千円なので、600 に0を3つ足す", a:"600,000円（60万円）"},
+ {q:"【表】商品Aの売上は、全体の何％ですか。", w:"600 ÷ 1,000 ＝ 0.6", a:"60%"},
+ {q:"【表】A・B・Cそれぞれの転換率（注文件数 ÷ 訪問者数）は何％ですか。", w:"A：150 ÷ 5,000 ＝ 0.03。B：100 ÷ 2,000 ＝ 0.05。C：20 ÷ 1,000 ＝ 0.02", a:"A 3%、B 5%、C 2%", long:1},
+ {q:"【表】A・B・Cそれぞれの客単価はいくらですか。", w:"A：600,000 ÷ 150 ＝ 4,000。B：300,000 ÷ 100 ＝ 3,000。C：100,000 ÷ 20 ＝ 5,000", a:"A 4,000円、B 3,000円、C 5,000円", long:1},
+ {q:"【表】全体の転換率は何％ですか（小数第1位まで）。", w:"270 ÷ 8,000 ＝ 0.03375", a:"約3.4%"},
+ {q:"【表】転換率がいちばん高い商品と、売上がいちばん多い商品は、それぞれどれですか。", w:"転換率は問3、売上は表から", a:"転換率はB、売上はA"},
+ {q:"【グラフ】売上がいちばん多い月と、その金額を答えましょう。", w:"いちばん高い棒を読む", a:"8月、210万円"},
+ {q:"【グラフ】4月から8月で、売上は何万円増え、何倍になりましたか。", w:"210 − 120 ＝ 90。210 ÷ 120 ＝ 1.75", a:"90万円増、1.75倍", long:1},
+ {q:"【グラフ】6か月の合計と、月平均はいくらですか。", w:"120 ＋ 150 ＋ 135 ＋ 180 ＋ 210 ＋ 165 ＝ 960。960 ÷ 6 ＝ 160", a:"合計960万円、月平均160万円", long:1},
+ {q:"【グラフ】9月は8月の何％ですか（小数第1位まで）。", w:"165 ÷ 210 ＝ 0.7857…", a:"約78.6%"},
+ {q:"転換率が2%から2.5%になりました。何ポイント増で、割合では何％増ですか。", w:"2.5 − 2 ＝ 0.5。2.5 ÷ 2 ＝ 1.25", a:"0.5ポイント増、25%増", long:1}
+]},
+{t:"第11章　暗算のコツ（電卓を使わずに）", qs:[
+ {q:"6,800円の10%", w:"桁を1つ下げる", a:"680円"},
+ {q:"6,800円の5%", w:"680 の半分", a:"340円"},
+ {q:"6,800円の15%", w:"680 ＋ 340", a:"1,020円"},
+ {q:"3,500円の20%OFF", w:"10%は350。350 × 8", a:"2,800円"},
+ {q:"4,800円の25%", w:"4で割る", a:"1,200円"},
+ {q:"2,980円の30%は、およそいくらですか。", w:"3,000円の30%と考える", a:"約900円（正しくは894円）"},
+ {q:"5,000円の8%", w:"10%は500、1%は50。500 − 100", a:"400円"},
+ {q:"12,000円の3%", w:"1%は120。120 × 3", a:"360円"}
+]},
+{t:"まとめのテスト", intro:"チョコレートを1ケース60粒入り2,700円で仕入れ、48粒のセットにして売ります。問5以外は、全部税抜で考えます。", qs:[
+ {q:"1粒あたりの原価はいくらですか。", w:"2,700 ÷ 60", a:"45円"},
+ {q:"48粒セットの、商品の原価はいくらですか。", w:"45 × 48", a:"2,160円"},
+ {q:"送料600円、箱など90円を足すと、1件あたりの原価はいくらですか。", w:"2,160 ＋ 600 ＋ 90", a:"2,850円"},
+ {q:"手数料は売価の10%です。利益率15%を残すには、売価はいくらにしますか。", w:"2,850 ÷（1 − 0.1 − 0.15）＝ 2,850 ÷ 0.75", a:"3,800円", long:1},
+ {q:"その売価（税抜）の、税込の値段はいくらですか（食品・税率8%）。", w:"3,800 × 1.08", a:"4,104円"},
+ {q:"売価3,800円のとき、手数料と、1件あたりの残りはいくらですか。", w:"手数料 3,800 × 0.1 ＝ 380。3,800 − 2,850 − 380", a:"手数料380円、残り570円", long:1},
+ {q:"店が負担する10%OFFクーポンを出します。1件あたりの残りはいくらになりますか。", w:"売価 3,800 × 0.9 ＝ 3,420。手数料 342。3,420 − 2,850 − 342", a:"228円", long:1},
+ {q:"クーポンを出すと、1件あたりの残りは何％減りますか。", w:"（570 − 228）÷ 570 ＝ 342 ÷ 570 ＝ 0.6", a:"60%減る", long:1},
+ {q:"ふだんは月200件売れます。クーポンを出しても同じ合計の利益を得るには、月に何件売る必要がありますか。", w:"570 × 200 ＝ 114,000円。114,000 ÷ 228", a:"500件", long:1},
+ {q:"訪問者は月10,000人で、ふだんの転換率は2%（200件）です。訪問者が同じまま500件売るには、転換率は何％必要ですか。", w:"500 ÷ 10,000 ＝ 0.05", a:"5%"}
+]}
+];
+
+/* ---------- 練習問題・解答を組み立てる ---------- */
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+/* ---------- 棒グラフを描く ---------- */
+function barChart(title,labels,values,min,max,step,w){
+  var W=w||320,H=200,L=38,R=8,T=30,B=24,pw=W-L-R,ph=H-T-B;
+  function y(v){return T+ph-(v-min)/(max-min)*ph;}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(title)+'">';
+  s+='<text x="'+(W/2)+'" y="14" text-anchor="middle" font-size="12" font-weight="700" fill="#2b332a">'+esc(title)+'</text>';
+  for(var g=min;g<=max+0.0001;g+=step){
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="#dbe2d7" stroke-width="1"/>';
+    s+='<text x="'+(L-4)+'" y="'+(y(g)+4)+'" text-anchor="end" font-size="10" fill="#667064">'+g+'</text>';
+  }
+  var bw=pw/labels.length;
+  labels.forEach(function(lb,i){
+    var x=L+bw*i+bw*0.2, yy=y(values[i]);
+    s+='<rect x="'+x+'" y="'+yy+'" width="'+(bw*0.6)+'" height="'+(T+ph-yy)+'" fill="#5f7359"/>';
+    s+='<text x="'+(x+bw*0.3)+'" y="'+(yy-3)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#2b332a">'+values[i]+'</text>';
+    s+='<text x="'+(x+bw*0.3)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="#2b332a">'+esc(lb)+'</text>';
+  });
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+ph)+'" y2="'+(T+ph)+'" stroke="#2b332a" stroke-width="1"/>';
+  s+='</svg>';
+  return s;
+}
+var FIGS={
+  monthly:function(){return barChart("月ごとの売上（単位：万円）",["4月","5月","6月","7月","8月","9月"],[120,150,135,180,210,165],0,250,50,320);},
+  axis0:function(){return barChart("目盛りが0から",["A","B"],[100,110],0,120,20,160);},
+  axis95:function(){return barChart("目盛りが95から",["A","B"],[100,110],95,115,5,160);}
+};
+[].forEach.call(document.querySelectorAll("[data-fig]"),function(e){if(FIGS[e.dataset.fig]){e.innerHTML=FIGS[e.dataset.fig]();}});
+var FIG10='<p><b>【表】商品別の1か月のデータ</b>（売上の単位：千円）</p>'
+ +'<table><tr><th>商品</th><th>訪問者数（人）</th><th>注文件数（件）</th><th>売上（千円）</th></tr>'
+ +'<tr><td>A</td><td>5,000</td><td>150</td><td>600</td></tr>'
+ +'<tr><td>B</td><td>2,000</td><td>100</td><td>300</td></tr>'
+ +'<tr><td>C</td><td>1,000</td><td>20</td><td>100</td></tr>'
+ +'<tr><th>合計</th><th>8,000</th><th>270</th><th>1,000</th></tr></table>'
+ +'<p><b>【グラフ】</b></p><div class="fig">'+FIGS.monthly()+'</div>';
+(function(){
+  var m="", k="";
+  SETS.forEach(function(s,i){
+    m+='<div class="qset'+(i===0?' first':'')+'">';
+    m+='<div class="sheet-head"><span>数字に強くなるノート　練習問題</span><span>月　　日　　　／'+s.qs.length+'問</span></div>';
+    m+='<h3>'+esc(s.t)+'</h3>';
+    if(s.intro){m+='<div class="point">'+esc(s.intro)+'</div>';}
+    if(s.fig==="FIG10"){m+='<div class="figbox">'+FIG10+'</div>';}
+    s.qs.forEach(function(q,j){
+      m+='<div class="q'+(q.long?' long':'')+'"><span class="n">問'+(j+1)+'</span>'+esc(q.q)+'<div class="space"></div></div>';
+    });
+    m+='</div>';
+    k+='<div class="aset"><h3>'+esc(s.t)+'</h3>';
+    s.qs.forEach(function(q,j){
+      k+='<div class="a"><span class="n">問'+(j+1)+'</span><span class="r">'+esc(q.a)+'</span><span class="w">'+esc(q.w)+'</span></div>';
+    });
+    k+='</div>';
+  });
+  document.getElementById("mondai").innerHTML=m;
+  document.getElementById("kotae").innerHTML=k;
+})();
+
+/* ---------- 画面の切り替え ---------- */
+var KEY="sansu-text-v1";
+var done={};
+try{done=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){done={};}
+var chapters=[].slice.call(document.querySelectorAll(".chapter"));
+var current=-1;
+
+function secsOf(c){
+  return [].slice.call(c.querySelectorAll("h3")).map(function(h){return h.textContent;}).filter(function(t){return t!=="たしかめ";});
+}
+function drawList(){
+  var h="";
+  chapters.forEach(function(c,i){
+    h+='<button class="chapbtn'+(done[c.id]?' done':'')+'" data-go="'+i+'"><span class="no">'+(done[c.id]?'✓':(i+1))+'</span><span><span class="t">'+esc(c.dataset.title)+'</span><br><span class="s">'+esc(c.dataset.sub)+'</span><span class="secs">'+secsOf(c).map(esc).join("<br>")+'</span></span></button>';
+  });
+  document.getElementById("chaplist").innerHTML=h;
+}
+/* 印刷用の目次（教材の1ページ目） */
+(function(){
+  var h='<h2>数字に強くなるノート　目次</h2><div class="cols">';
+  chapters.forEach(function(c,i){
+    h+='<div class="tb"><p class="tc">第'+(i+1)+'章　'+esc(c.dataset.title)+'</p><ul>';
+    secsOf(c).forEach(function(t){h+='<li>'+esc(t)+'</li>';});
+    h+='</ul></div>';
+  });
+  h+='</div>';
+  document.getElementById("toc").innerHTML=h;
+})();
+function showHome(){
+  current=-1;
+  chapters.forEach(function(c){c.classList.remove("on");});
+  document.getElementById("home").style.display="";
+  document.getElementById("chapnav").style.display="none";
+  drawList(); window.scrollTo(0,0);
+}
+function showChapter(i){
+  if(i<0||i>=chapters.length){showHome();return;}
+  current=i;
+  chapters.forEach(function(c,j){c.classList.toggle("on",j===i);});
+  document.getElementById("home").style.display="none";
+  document.getElementById("chapnav").style.display="flex";
+  document.getElementById("prevbtn").style.visibility=i===0?"hidden":"visible";
+  document.getElementById("nextbtn").textContent=i===chapters.length-1?"もくじへ":"次の章 →";
+  var id=chapters[i].id;
+  document.getElementById("donebtn").textContent=done[id]?"読んだ ✓":"読んだ";
+  window.scrollTo(0,0);
+}
+function showView(v){
+  [].forEach.call(document.querySelectorAll(".view"),function(e){e.classList.toggle("on",e.id==="v-"+v);});
+  [].forEach.call(document.querySelectorAll("nav.tabs button"),function(b){b.classList.toggle("on",b.dataset.view===v);});
+  window.scrollTo(0,0);
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest("[data-go],[data-home],[data-view],[data-print]");
+  if(!t)return;
+  if(t.dataset.go!==undefined){showChapter(Number(t.dataset.go));}
+  else if(t.dataset.home!==undefined){showHome();}
+  else if(t.dataset.view){showView(t.dataset.view);}
+  else if(t.dataset.print){doPrint(t.dataset.print);}
+});
+document.getElementById("prevbtn").onclick=function(){showChapter(current-1);};
+document.getElementById("nextbtn").onclick=function(){showChapter(current+1);};
+document.getElementById("donebtn").onclick=function(){
+  var id=chapters[current].id;
+  done[id]=!done[id];
+  try{localStorage.setItem(KEY,JSON.stringify(done));}catch(e){}
+  this.textContent=done[id]?"読んだ ✓":"読んだ";
+};
+
+/* ---------- 印刷 ---------- */
+var opened=[];
+function setPrint(mode){
+  document.body.dataset.print=mode;
+  opened=[];
+  if(mode==="text"){
+    [].forEach.call(document.querySelectorAll("details.check"),function(d){if(!d.open){d.open=true;opened.push(d);}});
+  }
+}
+function doPrint(mode){setPrint(mode);window.print();}
+window.addEventListener("afterprint",function(){
+  opened.forEach(function(d){d.open=false;});opened=[];
+});
+window.addEventListener("beforeprint",function(){
+  if(!document.body.dataset.print){
+    var v=document.querySelector(".view.on");
+    var id=v?v.id.replace("v-",""):"text";
+    setPrint(id==="print"?"mondai":id);
+  }
+});
+/* PDFを書き出すとき用：アドレスの最後に ?print=mondai などを付けると、その内容で開く */
+(function(){
+  var p=/[?&]print=(text|mondai|kotae)/.exec(location.search);
+  if(p){setPrint(p[1]);}
+})();
+
+drawList();
+
+/* 電波がなくても開けるようにする（ネット上に置いたときだけ働く） */
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
+}
+</script>
+</body>
+</html>
