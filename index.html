@@ -27,6 +27,7 @@ header.top h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:18p
 header.top{flex-wrap:wrap;row-gap:10px}
 header.top h1{flex:1;min-width:0}
 #where{flex:0 0 calc(100% + 32px);margin:0 -16px -10px;padding:6px 16px;background:#e3e9df;color:var(--ink);border-bottom:1px solid var(--sage);display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.5}
+#where[hidden]{display:none}
 #wherekind{flex:none;background:var(--main);color:#fff;border-radius:6px;padding:1px 9px;font-size:13px;font-weight:700}
 #tolist{flex:none;background:#fff;color:var(--main);border:1px solid var(--main);border-radius:6px;padding:1px 9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 #tolist[hidden]{display:none}
@@ -1010,6 +1011,7 @@ function updateWhere(){
     [].forEach.call(document.querySelectorAll("#v-"+v+" .qset,#v-"+v+" .aset"),function(e,i){if(e.getBoundingClientRect().top<=line)n=i;});
     name=n<0?"章の一覧":SETS[n].t.replace(/（.*）$/,"");
   }
+  document.getElementById("where").hidden=(v==="top"); /* ホームには章がないので出さない */
   if(whereKind.textContent!==KINDS[v])whereKind.textContent=KINDS[v];
   if(whereName.textContent!==name)whereName.textContent=name;
   document.getElementById("tolist").hidden=n<0;
